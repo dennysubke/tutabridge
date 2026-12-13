@@ -1,5 +1,6 @@
 > **TutaBridge Web · community beta** · [Build, secure setup and mail clients](docs/WEB.md) · [Acceptance checklist](docs/WEB-ACCEPTANCE.md) · [Umbrel package template](packaging/umbrel/denny-tutabridge)
-> The instructions below describe upstream desktop and CLI builds. For the browser edition use `compose.web.yaml`. No public web image is required.
+> [Install the verified AMD64 or ARM64 image](docs/WEB.md#use-the-published-image) · [Community store package](https://github.com/dennysubke/dennys-umbrel-app-store/tree/master/denny-tutabridge)
+> The instructions below describe upstream desktop and CLI builds. For the browser edition use `compose.web.yaml`.
 
 <div align="center">
 

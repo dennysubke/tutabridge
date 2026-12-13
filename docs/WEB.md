@@ -8,7 +8,29 @@ This community beta runs an unofficial, single-account server. Tuta runs its own
 
 Use the [community app](https://github.com/dennysubke/dennys-umbrel-app-store/tree/master/denny-tutabridge) and follow its certificate and setup guide. The Umbrel dashboard opens the browser console on HTTPS port 8986 to avoid the MeshChatX port. The standalone Docker defaults below are independent. IMAP and SMTP use the same ports on both installations.
 
-## Build and start
+## Use the published image
+
+The public image for Linux AMD64 and ARM64 uses the same [source revision](https://github.com/dennysubke/tutabridge/tree/b25d721ff5eb2010adc810efa2e5de89f3d72966) as the [native checks](https://github.com/dennysubke/tutabridge/actions/runs/49161891883). No registry login is required. With Linux, Git, Docker Engine and Compose v2, start a new standalone project as follows.
+
+```bash
+git clone --branch web-server --single-branch https://github.com/dennysubke/tutabridge.git
+cd tutabridge
+git checkout --detach b25d721ff5eb2010adc810efa2e5de89f3d72966
+export TB_IMAGE=ghcr.io/dennysubke/tutabridge-web:0.2.0-rc.5.web.1@sha256:29604b4d853a93d6e46a729cb61e505d53ff2a1add78b708c8e867a20524ac82
+docker compose -f compose.web.yaml config --images
+docker compose -f compose.web.yaml pull web
+docker compose -f compose.web.yaml up -d --no-build
+docker compose -f compose.web.yaml ps
+```
+
+Keep the same TB_IMAGE setting in the project's local .env file for subsequent Compose operations. Never put mailbox credentials or TOTP codes there. Continue with [network access](#network-access) and [certificate trust](#establish-trust-first). The server creates a separate administration password on first start.
+
+| Linux architecture | Published manifest |
+| --- | --- |
+| AMD64 | `sha256:ee26f242e6efa6461b4c25fad5ac36f57742586a5a7ab7640296bee5616beeb5` |
+| ARM64 | `sha256:c86284eaec293ebfddc4ffd1660eeab5910c763eddf7cccc0f72fb9fe9e43e85` |
+
+## Build from source
 
 Use Linux with Docker Engine and Compose v2, Git and Python 3.12. The Dockerfile builds the React bundle with Node 24.24.0 and the Linux server with Rust 1.95.0, CMake, NASM, pkg-config and libdbus headers. The runtime includes GnuPG, pass, OpenSSL, util-linux and tini. Use AMD64 or ARM64. Native builds take several minutes and more RAM than ordinary use.
 
@@ -21,6 +43,8 @@ docker compose -f compose.web.yaml config -q
 docker compose -f compose.web.yaml up -d --build
 docker compose -f compose.web.yaml ps
 ```
+
+## Network access
 
 By default all three ports bind only to 127.0.0.1. Use the same computer, or forward them over SSH from your workstation to the host. Verify its SSH host key first.
 
@@ -98,5 +122,9 @@ The admin cookie is random, HttpOnly, Secure, SameSite Strict and host-only. Ses
 The baseline is [v0.2.0-rc.5](https://github.com/spartanz51/tutabridge/commit/a947df6f5261095122fc0d608bb28eefd762ad31). [sdk/BASE](../sdk/BASE) pins official [373.261126.0](https://github.com/tutao/tutanota/commit/2fe299f2b00fb9a4ba2292f3f084d793b5d6d154). [sdk/EXPECTED](../sdk/EXPECTED) lists all 13 patch hashes, expected Git tree and content hash. The build guard remains in effect. The latest upstream main changes after the tag were AUR packaging only at review time. Upstream issue 77 reports confirmation of the uppercase address fix. Issue 145 was fixed in rc.4. Check 37 for the history of server minimum versions, 128 for the x86 baseline and 157 for first-login persistence.
 
 For the next update, review the upstream release, SDK pin, model versions, login policy, cache schema, export semantics and listener lifecycle. Rebase the web changes on the new tag. Update the submodule and run scripts/sdk-prepare.py. Never edit generated SDK files or bypass the content guard. Update the lockfile intentionally. Verify all base image indexes, both native builds and the private disposable install before changing the store digest. Tuta can reject older clients with 474. Keep the session and update the bridge in that case.
+
+For an image update, stop the project, take a complete offline snapshot and check out the matching source revision. Replace the TB_IMAGE pin in the local environment, pull the new image and run `docker compose -f compose.web.yaml up -d --no-build --force-recreate` from the same directory. Check the HTTPS identity, administration login and mailbox state before discarding the snapshot.
+
+The [verification workflow](../.github/workflows/web.yml) publishes only on the maintainer's web-server branch when a push starts with the commit subject `Publish TutaBridge Web <version>`. Keep the version label, Compose default and package metadata in sync. The workflow loads the tested images, checks their labels and creates a multi-platform index. It refuses to overwrite an existing version. Before updating the store, verify anonymous access, compare the architecture manifests and configuration IDs to the builds, and require successful Umbrel installs from the pinned public index on both architectures.
 
 The branch retains the upstream [GPL license](../LICENSE). Supply the exact corresponding source, SDK retrieval instructions and build files alongside any image. The test-only backend is compiled solely by cargo test. A live service must always use cargo build.

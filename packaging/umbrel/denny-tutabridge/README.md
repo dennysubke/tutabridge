@@ -2,7 +2,7 @@
 
 A self-hosted IMAP and SMTP bridge for Tuta Mail
 
-TutaBridge lets one Tuta mailbox work with desktop mail clients. The browser manages the service. Your clients connect to two separate mail ports. This is an unofficial review build for umbrelOS 2.0.1. Real mail delivery, session resumption and the two client guides still need testing with approved test accounts. The project is independent of Tuta.
+TutaBridge lets one Tuta mailbox work with desktop mail clients. The browser manages the service. Your clients connect to two separate mail ports. This is an unofficial community beta for umbrelOS 2.0.1. Real mail delivery, session resumption and the two client guides still need testing with approved test accounts. The project is independent of Tuta.
 
 ## First use
 
@@ -31,8 +31,6 @@ Use the host from **Connect** and your full Tuta email on both servers. Never se
 - For a full recovery copy **all** of data/bridge while the app is stopped. Encrypt the backup. Configuration, cache, index, signing key, mail credentials, session and passphrase-free GPG key share this volume. Full access to it permits recovery of the session. Messages are decrypted on this server.
 - Use Umbrel updates with the same app ID, host and data. For recovery stop the app, restore the matching version and entire offline snapshot with UID/GID 1000 and private permissions, then verify both certificate chains and the mailbox. Never run two instances over one volume. An email ZIP cannot restore the app.
 
-## Candidate status
+## Project links
 
-The source template takes a verified test image. The staged store copy pins the review image. The public registry and store are pending approval. Validate the exact publishable image on AMD64 and ARM64 before enabling installation.
-
-[Web source and setup](https://github.com/dennysubke/tutabridge/blob/web-server/docs/WEB.md) · [Acceptance plan](https://github.com/dennysubke/tutabridge/blob/web-server/docs/WEB-ACCEPTANCE.md) · [Original project](https://github.com/spartanz51/tutabridge) · [License](https://github.com/dennysubke/tutabridge/blob/web-server/LICENSE)
+[Installable package](https://github.com/dennysubke/dennys-umbrel-app-store/tree/master/denny-tutabridge) · [Web source and setup](https://github.com/dennysubke/tutabridge/blob/web-server/docs/WEB.md) · [Acceptance plan](https://github.com/dennysubke/tutabridge/blob/web-server/docs/WEB-ACCEPTANCE.md) · [Original project](https://github.com/spartanz51/tutabridge) · [License](https://github.com/dennysubke/tutabridge/blob/web-server/LICENSE)

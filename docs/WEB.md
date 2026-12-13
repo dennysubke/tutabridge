@@ -2,7 +2,7 @@
 
 A self-hosted IMAP and SMTP bridge for Tuta Mail
 
-This review branch builds an unofficial, single-account server. Tuta runs its own service. No real mailbox, recipient, Thunderbird installation or Apple Mail installation has been used for acceptance. Keep the candidate private until the [live checks](WEB-ACCEPTANCE.md) pass.
+This community beta runs an unofficial, single-account server. Tuta runs its own service. The web edition has been tested with a synthetic mailbox. Real Tuta delivery, session resumption, Thunderbird and Apple Mail remain unverified. Use a disposable account for the [live checks](WEB-ACCEPTANCE.md) before relying on this build.
 
 ## Build and start
 

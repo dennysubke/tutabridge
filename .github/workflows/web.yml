@@ -35,7 +35,7 @@ jobs:
           persist-credentials: false
       - name: Build and verify native platform
         run: |
-          docker build --file Dockerfile.web --tag tb-web:check .
+          docker build --file Dockerfile.web --label "org.opencontainers.image.revision=$GITHUB_SHA" --tag tb-web:check .
           test "$(docker inspect -f '{{.Architecture}}' tb-web:check)" = "${{ matrix.arch }}"
           docker compose -f compose.web.yaml config -q
           if cmp sdk/EXPECTED comparison/sdk/EXPECTED && cmp sdk/BASE comparison/sdk/BASE; then
@@ -47,6 +47,31 @@ jobs:
           bash tests/web-container.sh tb-web:check tb-web:previous
       - name: Install on a disposable umbrelOS host
         run: bash tests/umbrel.sh
+      - name: Save tested release and a portable runtime bundle
+        if: github.repository == 'dennysubke/tutabridge' && github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Publish TutaBridge Web ')
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist runtime/ui runtime/lib
+          docker save -o "dist/image-$ARCH.tar" tb-web:check
+          id=$(docker create tb-web:check)
+          docker cp "$id:/usr/local/bin/tutabridge-web" runtime/
+          docker cp "$id:/opt/tutabridge/ui/." runtime/ui/
+          docker cp "$id:/usr/local/lib/tutabridge/." runtime/lib/
+          docker rm "$id" >/dev/null
+          cp LICENSE runtime/
+          tar -czf "dist/tutabridge-web-$ARCH.tar.gz" -C runtime .
+          (cd dist && sha256sum "image-$ARCH.tar" "tutabridge-web-$ARCH.tar.gz" >"sha256-$ARCH.txt" && cat "sha256-$ARCH.txt")
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: github.repository == 'dennysubke/tutabridge' && github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Publish TutaBridge Web ')
+        with:
+          name: web-${{ matrix.arch }}
+          path: dist/
+          compression-level: 1
+          retention-days: 7
+          if-no-files-found: error
+          overwrite: true
   browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -79,3 +104,60 @@ jobs:
           cargo test --locked -p tutabridge-core --lib
       - name: Upstream desktop and workspace checks
         run: bash scripts/check.sh
+
+  publish:
+    if: github.repository == 'dennysubke/tutabridge' && github.ref == 'refs/heads/web-server' && github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Publish TutaBridge Web ')
+    needs: [native, browser]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/dennysubke/tutabridge-web
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: web-*
+          merge-multiple: true
+      - name: Verify native archives and push the tested image IDs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          set -euo pipefail
+          sha256sum -c sha256-amd64.txt sha256-arm64.txt
+          version=${MESSAGE%%$'\n'*}
+          version=${version#Publish TutaBridge Web }
+          [[ $version =~ ^[0-9][0-9a-z.-]+$ ]]
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          unset GH_TOKEN
+          trap 'docker logout ghcr.io >/dev/null' EXIT
+          if docker buildx imagetools inspect "$IMAGE:$version" >/dev/null 2>&1; then
+            echo "Version already exists. Refusing to replace it." >&2
+            exit 1
+          fi
+          refs=()
+          for arch in amd64 arm64; do
+            docker load -i "image-$arch.tar"
+            docker inspect tb-web:check | jq -e --arg cpu "$arch" --arg sha "$GITHUB_SHA" --arg v "$version" '
+              .[0] | .Architecture == $cpu and .Os == "linux" and
+              .Config.Labels["org.opencontainers.image.revision"] == $sha and
+              .Config.Labels["org.opencontainers.image.version"] == $v'
+            ref="$IMAGE:$version-$arch"
+            docker tag tb-web:check "$ref"
+            docker push "$ref" | tee push.log
+            digest=$(awk '/digest: sha256:/ {print $3}' push.log | tail -1)
+            [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]]
+            refs+=("$IMAGE@$digest")
+            docker image rm tb-web:check
+          done
+          docker buildx imagetools create --tag "$IMAGE:$version" "${refs[@]}"
+          docker buildx imagetools inspect "$IMAGE:$version"
+          docker buildx imagetools inspect --raw "$IMAGE:$version" > index.json
+          jq -e '[.manifests[].platform | select(.os=="linux") | .architecture] | sort == ["amd64","arm64"]' index.json
+          echo "Published index $IMAGE:$version@sha256:$(sha256sum index.json | cut -d' ' -f1)"
+          docker logout ghcr.io >/dev/null
+          if ! docker buildx imagetools inspect "$IMAGE:$version" >/dev/null; then
+            echo "::warning::Check package visibility before submitting a store entry."
+          fi

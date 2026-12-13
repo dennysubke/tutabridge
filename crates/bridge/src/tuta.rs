@@ -1409,6 +1409,8 @@ impl FileClient for DiskFileClient {
 }
 
 pub enum TwoFactorCallback {
+    /// A browser may return the answer minutes later. Never block a runtime worker.
+    Web(tokio::sync::oneshot::Sender<tokio::sync::oneshot::Sender<u32>>),
     Totp(Box<dyn Fn() -> Result<u32, Box<dyn std::error::Error + Send + Sync>> + Send + Sync>),
 }
 
@@ -1614,7 +1616,12 @@ pub async fn login_with_persistence(
             );
         }
 
-        let totp_code = match &totp_callback {
+        let totp_code = match totp_callback {
+            Some(TwoFactorCallback::Web(request)) => {
+                let (send, receive) = tokio::sync::oneshot::channel();
+                request.send(send).map_err(|_| "Sign-in cancelled")?;
+                receive.await.map_err(|_| "Sign-in cancelled")?
+            }
             Some(TwoFactorCallback::Totp(cb)) => cb()?,
             None => return Err("2FA required but no TOTP callback provided".into()),
         };

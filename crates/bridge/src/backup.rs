@@ -80,7 +80,18 @@ pub async fn export_eml(
     backend: &dyn MailBackend,
     local_store: &LocalStore,
     output: &Path,
+    progress: impl FnMut(&BackupProgress),
+) -> Result<BackupStats, String> {
+    export_checked(backend, local_store, output, progress, |_| Ok(())).await
+}
+
+/// A server can reserve space or cancel before each write.
+pub async fn export_checked(
+    backend: &dyn MailBackend,
+    local_store: &LocalStore,
+    output: &Path,
     mut progress: impl FnMut(&BackupProgress),
+    mut before_write: impl FnMut(usize) -> Result<(), String>,
 ) -> Result<BackupStats, String> {
     // Backups are plaintext mail — keep the whole tree owner-only.
     crate::fs_private::create_dir_all_private(output)
@@ -138,7 +149,13 @@ pub async fn export_eml(
                 Ok(Some(c)) => (c, true),
                 _ => {
                     // Slow path: pull body + attachments from the server.
-                    let details = backend.load_mail_details(mail).await.ok().flatten();
+                    let details = match backend.load_mail_details(mail).await {
+                        Ok(details) => details,
+                        Err(err) => {
+                            stats.errors.push(format!("{eid}: body: {err}"));
+                            None
+                        }
+                    };
                     let attachments_owned = match backend.load_attachments(mail).await {
                         Ok(a) => a,
                         Err(e) => {
@@ -156,6 +173,7 @@ pub async fn export_eml(
                 }
             };
 
+            before_write(eml.len())?;
             match tokio::task::block_in_place(|| {
                 crate::fs_private::write_private(&path, eml.as_bytes())
             }) {

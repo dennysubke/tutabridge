@@ -156,7 +156,10 @@ pub(crate) async fn accept_loop<F, Fut>(
     Fut: std::future::Future<Output = ()> + Send + 'static,
 {
     let sem = Arc::new(Semaphore::new(max_conns));
+    // Dropping the listener must also end authenticated sessions on stop/rotation.
+    let mut connections = tokio::task::JoinSet::new();
     loop {
+        while connections.try_join_next().is_some() {}
         // Reserve a slot before accepting, so we never run more than
         // `max_conns` connections concurrently.
         let permit = match sem.clone().acquire_owned().await {
@@ -167,7 +170,7 @@ pub(crate) async fn accept_loop<F, Fut>(
             Ok((stream, addr)) => {
                 debug!("{label} connection from {addr}");
                 let fut = handle(stream, addr);
-                tokio::spawn(async move {
+                connections.spawn(async move {
                     let _permit = permit; // released when the connection ends
                     fut.await;
                 });
@@ -186,6 +189,33 @@ mod tests {
     use super::*;
     use std::sync::atomic::{AtomicUsize, Ordering};
     use tokio::io::AsyncWriteExt;
+
+    #[tokio::test]
+    async fn stopping_listener_drops_active_clients() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let task = tokio::spawn(accept_loop(
+            listener,
+            "test",
+            1,
+            |mut socket, _| async move {
+                socket.write_all(b"ok").await.unwrap();
+                std::future::pending::<()>().await;
+            },
+        ));
+        let mut client = TcpStream::connect(addr).await.unwrap();
+        use tokio::io::AsyncReadExt;
+        client.read_exact(&mut [0; 2]).await.unwrap();
+        task.abort();
+        let mut buf = [0];
+        assert_eq!(
+            tokio::time::timeout(Duration::from_secs(2), client.read(&mut buf))
+                .await
+                .unwrap()
+                .unwrap(),
+            0
+        );
+    }
 
     #[test]
     fn tls_alerts_and_internal_errors_are_not_silenced() {

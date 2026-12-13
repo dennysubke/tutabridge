@@ -236,6 +236,25 @@ impl BridgeHandle {
         bridge_password: Option<crate::bridge_password::ResolvedPassword>,
         totp_callback: Option<TwoFactorCallback>,
     ) -> Result<(), String> {
+        self.start_with_policy(
+            config,
+            password,
+            bridge_password,
+            totp_callback,
+            tuta::PersistencePolicy::AllowVolatile,
+        )
+        .await
+    }
+
+    /// The server must retain rejected credentials until a replacement is durable.
+    pub async fn start_with_policy(
+        &mut self,
+        config: Config,
+        password: Option<String>,
+        bridge_password: Option<crate::bridge_password::ResolvedPassword>,
+        totp_callback: Option<TwoFactorCallback>,
+        persistence: tuta::PersistencePolicy,
+    ) -> Result<(), String> {
         // The Tuta password is wiped from memory once this start is over.
         let password = password.map(zeroize::Zeroizing::new);
         {
@@ -306,11 +325,12 @@ impl BridgeHandle {
 
         self.emit_log(&format!("Authenticating as {}...", config.email));
         let session_store = self.session_store(&config);
-        let session = match tuta::login_with_2fa(
+        let session = match tuta::login_with_persistence(
             &config,
             &session_store,
             password.as_ref().map(|p| p.as_str()),
             totp_callback,
+            persistence,
         )
         .await
         {

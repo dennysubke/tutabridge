@@ -1,3 +1,6 @@
+> **Web review branch** · [Build, secure setup and mail clients](docs/WEB.md) · [Acceptance checklist](docs/WEB-ACCEPTANCE.md) · [Umbrel test package](packaging/umbrel/denny-tutabridge)
+> The instructions below describe upstream desktop and CLI builds. For the browser edition use `compose.web.yaml`. No public web image is required.
+
 <div align="center">
 
 <img src="src-tauri/icons/icon.png" alt="TutaBridge logo" width="120" height="120" />

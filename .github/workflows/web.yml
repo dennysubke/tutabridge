@@ -2,7 +2,7 @@ name: TutaBridge web verification
 on:
   push:
     branches: [web-server]
-    paths-ignore: ["**/*.md", "docs/web/**"]
+    paths-ignore: ["**/*.md", "docs/web/**", ".github/workflows/web-runtime.yml", "packaging/umbrel/distribution.json"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -45,10 +45,7 @@ jobs:
           fi
           docker build --file comparison/Dockerfile.web --tag tb-web:previous comparison
           bash tests/web-container.sh tb-web:check tb-web:previous
-      - name: Install on a disposable umbrelOS host
-        run: bash tests/umbrel.sh
-      - name: Save tested release and a portable runtime bundle
-        if: github.repository == 'dennysubke/tutabridge' && github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Publish TutaBridge Web ')
+      - name: Save verified native image and portable runtime bundle
         env:
           ARCH: ${{ matrix.arch }}
         run: |
@@ -64,14 +61,50 @@ jobs:
           tar -czf "dist/tutabridge-web-$ARCH.tar.gz" -C runtime .
           (cd dist && sha256sum "image-$ARCH.tar" "tutabridge-web-$ARCH.tar.gz" >"sha256-$ARCH.txt" && cat "sha256-$ARCH.txt")
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: github.repository == 'dennysubke/tutabridge' && github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Publish TutaBridge Web ')
         with:
           name: web-${{ matrix.arch }}
           path: dist/
           compression-level: 1
-          retention-days: 7
+          retention-days: 3
           if-no-files-found: error
           overwrite: true
+  umbrel:
+    needs: native
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: web-${{ matrix.arch }}
+          path: dist
+      - name: Load the exact native image
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          cd dist
+          sha256sum -c "sha256-$ARCH.txt"
+          docker load -i "image-$ARCH.tar"
+          test "$(docker inspect -f '{{.Architecture}}' tb-web:check)" = "$ARCH"
+      - name: Pull the disposable umbrelOS host
+        run: |
+          for attempt in 1 2; do
+            timeout 360 docker pull ghcr.io/getumbrel/umbrelos:2.0.1@sha256:beced44fb3b31f44330785619d93b7ee34ceb6c8e638e765375f1d3ab406a299 && exit 0
+          done
+          exit 1
+      - name: Install, authenticate and restart on Umbrel
+        timeout-minutes: 12
+        run: bash tests/umbrel.sh
   browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 40

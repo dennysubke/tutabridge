@@ -4,6 +4,10 @@ A self-hosted IMAP and SMTP bridge for Tuta Mail
 
 This community beta runs an unofficial, single-account server. Tuta runs its own service. The web edition has been tested with a synthetic mailbox. Real Tuta delivery, session resumption, Thunderbird and Apple Mail remain unverified. Use a disposable account for the [live checks](WEB-ACCEPTANCE.md) before relying on this build.
 
+## Umbrel
+
+Use the [community app](https://github.com/dennysubke/dennys-umbrel-app-store/tree/master/denny-tutabridge) and follow its certificate and setup guide. The Umbrel dashboard opens the browser console on HTTPS port 8986 to avoid the MeshChatX port. The standalone Docker defaults below are independent. IMAP and SMTP use the same ports on both installations.
+
 ## Build and start
 
 Use Linux with Docker Engine and Compose v2, Git and Python 3.12. The Dockerfile builds the React bundle with Node 24.24.0 and the Linux server with Rust 1.95.0, CMake, NASM, pkg-config and libdbus headers. The runtime includes GnuPG, pass, OpenSSL, util-linux and tini. Use AMD64 or ARM64. Native builds take several minutes and more RAM than ordinary use.

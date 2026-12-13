@@ -4,7 +4,7 @@ name: TutaBridge
 tagline: A self-hosted IMAP and SMTP bridge for Tuta Mail
 category: networking
 version: "0.2.0-rc.5.web.1"
-port: 8985
+port: 8986
 requiresHttps: true
 icon: https://raw.githubusercontent.com/dennysubke/dennys-umbrel-app-gallery/main/denny-tutabridge/logo.png
 description: |-
@@ -22,6 +22,7 @@ website: https://github.com/spartanz51/tutabridge
 repo: https://github.com/dennysubke/tutabridge/tree/web-server
 support: https://github.com/dennysubke/dennys-umbrel-app-store/issues
 submitter: dennysubke
+submission: https://github.com/dennysubke/dennys-umbrel-app-store/pull/245
 gallery:
   - https://raw.githubusercontent.com/dennysubke/dennys-umbrel-app-gallery/main/denny-tutabridge/1.webp
   - https://raw.githubusercontent.com/dennysubke/dennys-umbrel-app-gallery/main/denny-tutabridge/2.webp

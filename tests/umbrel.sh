@@ -39,12 +39,12 @@ umbrel user.register.mutate --name Owner --password "$(openssl rand -hex 18)" >/
 umbrel appStore.addRepository.mutate --url "$(cat "$fixture/url")" >/dev/null
 umbrel apps.install.mutate --appId "$app"
 umbrel apps.details.query --appId "$app" >"$fixture/details.json"
-jq -e '.requiresHttps and .port==8985 and (.credentials.password|length>=12)' "$fixture/details.json" >/dev/null
+jq -e '.requiresHttps and .port==8986 and (.credentials.password|length>=12)' "$fixture/details.json" >/dev/null
 domain=$(host busctl call org.freedesktop.Avahi / org.freedesktop.Avahi.Server GetHostNameFqdn | cut -d '"' -f2)
 [[ $domain =~ ^[A-Za-z0-9.-]+\.local$ ]]
 umbrel lanIngress.getCertificateStatus.query | jq -er .caCertificate >"$fixture/ca.crt"
-origin=https://$domain:8985
-request() { curl --fail --silent --show-error --max-time 10 --resolve "$domain:8985:127.0.0.1" --cacert "$fixture/ca.crt" -H "Origin: $origin" "$@"; }
+origin=https://$domain:8986
+request() { curl --fail --silent --show-error --max-time 10 --resolve "$domain:8986:127.0.0.1" --cacert "$fixture/ca.crt" -H "Origin: $origin" "$@"; }
 for round in install restart;do
     for i in {1..80}; do
         if host docker inspect "$container" 2>/dev/null | jq -e '.[0].State.Health.Status=="healthy"' >/dev/null;then break;fi

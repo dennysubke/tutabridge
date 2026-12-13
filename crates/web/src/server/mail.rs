@@ -219,6 +219,10 @@ pub async fn begin(app: App, owner: String, input: Start) -> Result<Value, Code>
         match result {
             Ok(()) => {
                 follow(&app, &h);
+                #[cfg(test)]
+                if app.fixture {
+                    super::fixture::activity(app.events.clone());
+                }
                 m.handle = Some(h);
                 m.reauth = false;
                 m.error = None;
@@ -240,7 +244,10 @@ pub async fn begin(app: App, owner: String, input: Start) -> Result<Value, Code>
 const REAUTH: &str = "The saved session is missing or no longer valid. Sign in to Tuta again.";
 fn safe_error(error: &str) -> &'static str {
     let s = error.to_lowercase();
-    if s.contains("saved session rejected") || s.contains("no saved session") {
+    if s.contains("saved session rejected")
+        || s.contains("no saved session")
+        || s.contains("invalid session")
+    {
         REAUTH
     } else if s.contains("474")
         || s.contains("rejects this version")
@@ -373,10 +380,14 @@ pub async fn supervise(app: App) {
         tokio::time::sleep(Duration::from_secs(2)).await;
         let mut m = app.mail.lock().await;
         if let Some(h) = m.handle.as_ref() {
-            if matches!(h.status().await, BridgeStatus::Error(_)) {
+            if let BridgeStatus::Error(reason) = h.status().await {
                 m.handle.take().unwrap().stop().await;
-                m.error =
-                    Some("The mail service stopped unexpectedly. Check the ports and reconnect.");
+                m.reauth = safe_error(&reason) == REAUTH;
+                m.error = Some(if m.reauth {
+                    REAUTH
+                } else {
+                    "The mail service stopped unexpectedly. Check the ports and reconnect."
+                });
                 app.notify();
             }
         }

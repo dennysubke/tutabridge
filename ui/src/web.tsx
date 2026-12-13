@@ -60,6 +60,7 @@ function Connect({s,status,action}:{s:Snapshot;status:BridgeStatus;action:Bridge
       }
       return null;
     }}/>
+    <p className="trust"><a href="/api/certificate" download>Download the mail CA</a> · Install only from this trusted HTTPS page.</p>
     {rotated && <p className="notice" role="status">Password replaced. Choose Show and update both mail servers.</p>}
   </section>;
 }
@@ -140,7 +141,7 @@ function Console({b,s}:{b:Bridge;s:Snapshot}){
   </div>;
 }
 
-function Web(){
+export default function Web(){
   const bridge=useWebBridge();
   if (bridge.session==="" ) return <Admin action={bridge.action} message={bridge.message}/>;
   if (!bridge.session || !bridge.state) return <p className="notice">{bridge.offline?"Connection lost. Retrying…":"Connecting…"}</p>;

@@ -50,7 +50,7 @@ export function useWebBridge() {
   useEffect(() => {
     const show = (event: PageTransitionEvent) => { if (event.persisted) location.reload(); };
     window.addEventListener("pageshow", show);
-    void restore();
+    void Promise.resolve().then(restore);
     return () => window.removeEventListener("pageshow", show);
   },[restore]);
 

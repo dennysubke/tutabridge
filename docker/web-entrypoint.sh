@@ -16,7 +16,11 @@ flock -n 9 || { echo "Another bridge owns this volume." >&2; exit 12; }
 if [[ -f "$base/.web-initialized" && ! -f "$base/config/tutabridge/config.toml" ]]; then
     echo "Missing account configuration. Restore the volume." >&2; exit 12
 fi
-bash "$assets/bootstrap.sh" init 9>&-
+if [[ -f "$base/.web-initialized" ]]; then
+    bash "$assets/bootstrap.sh" check 9>&-
+else
+    bash "$assets/bootstrap.sh" init 9>&-
+fi
 dir="$XDG_CONFIG_HOME/tutabridge"
 chmod 700 "$dir"
 chmod 600 "$dir/config.toml"

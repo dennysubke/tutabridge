@@ -105,6 +105,23 @@ async fn events(State(app): State<App>, Extension(Owner(sid)): Extension<Owner>)
     ([("x-accel-buffering", "no")], Sse::new(stream)).into_response()
 }
 
+async fn certificate(State(app): State<App>) -> Result<Response, Code> {
+    let pem = tokio::fs::read(app.root.join("config/tutabridge/ca.pem"))
+        .await
+        .map_err(|_| Code::NOT_FOUND)?;
+    Ok((
+        [
+            ("content-type", "application/x-x509-ca-cert"),
+            (
+                "content-disposition",
+                "attachment; filename=tutabridge-ca.crt",
+            ),
+        ],
+        pem,
+    )
+        .into_response())
+}
+
 async fn asset(uri: axum::http::Uri) -> Result<Response, Code> {
     let name = match uri.path() {
         "/" => "web.html",
@@ -156,6 +173,7 @@ fn routes(app: App) -> Router {
         .route("/api/settings", post(mail::settings))
         .route("/api/export", post(backup::start))
         .route("/api/download", get(backup::download))
+        .route("/api/certificate", get(certificate))
         .route_layer(middleware::from_fn_with_state(app.clone(), auth::protect));
     Router::new().merge(api)
         .route("/healthz",get(||async{"ok"}))

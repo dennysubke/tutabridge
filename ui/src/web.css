@@ -67,3 +67,6 @@ button:focus-visible,a:focus-visible {outline:2px solid var(--cyan);outline-offs
   .signin-form {gap:14px}
   .web-grid input {font-size:16px}
 }
+
+.trust {font-size:14px;color:var(--on-surface-variant)}
+.trust a {color:var(--tertiary)}

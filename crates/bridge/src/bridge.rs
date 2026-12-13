@@ -513,6 +513,7 @@ impl BridgeHandle {
                 startup_done_tx,
                 shutdown_sync_rx.clone(),
             ));
+            let (rejected, on_rejection) = oneshot::channel();
             let bus_handle = {
                 let client = Arc::clone(&bus_client);
                 let token = bus_access_token;
@@ -522,6 +523,13 @@ impl BridgeHandle {
                     if let Err(e) = client.run(token, uid, event_tx, shutdown).await {
                         match e {
                             tutabridge_tuta::event_bus::EventBusError::Stopped => {}
+                            tutabridge_tuta::event_bus::EventBusError::AuthenticationRejected(
+                                _,
+                            ) if persistence
+                                == tuta::PersistencePolicy::PreserveExistingRequired =>
+                            {
+                                let _ = rejected.send(());
+                            }
                             _ => log::warn!("Event bus exited: {e}"),
                         }
                     }
@@ -573,6 +581,7 @@ impl BridgeHandle {
                 _ = rx => {
                     let _ = log_tx.send("Bridge shutting down...".to_string());
                 }
+                Ok(()) = on_rejection => server_failure = Some(tuta::ResumeError::SessionInvalid.to_string()),
                 r = &mut imap_handle => server_failure = Some(server_exit_message("IMAP", r)),
                 r = &mut smtp_handle => server_failure = Some(server_exit_message("SMTP", r)),
             }

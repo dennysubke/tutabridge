@@ -53,7 +53,7 @@ def signed_in():
 def protocol(root):
     guest=client()
     assert guest.get(url+'/').ok
-    for target in ['session','status','events','download']:
+    for target in ['session','status','events','download','certificate']:
         assert guest.get(url+'/api/'+target,stream=True).status_code==401
     for target in ['stop','settings','start','answer','reveal','export','rotate','renew','logout']:
         assert guest.post(url+'/api/'+target,json={}).status_code==401
@@ -66,6 +66,7 @@ def protocol(root):
         assert r.status_code==expected,(path,r.status_code)
         return r
     phase('setup')
+    assert c.get(url+'/api/certificate').content==Path(ca).read_bytes()
     assert c.post(url+'/api/stop',json={},headers={'X-CSRF-Token':''}).status_code==403
     assert c.post(url+'/api/start',json={},headers={'Origin':'https://other.invalid'}).status_code==403
     assert c.get(url+'/api/events',headers={'Origin':'https://other.invalid'}).status_code==403
@@ -147,7 +148,7 @@ def browser(root):
         p.fill('#totp','123456');click('Verify & sign in')
         p.wait_for_selector('.hero');q.wait_for_selector('.hero');q.close()
         assert p.evaluate("Object.keys(localStorage).length+Object.keys(sessionStorage).length")==0
-        narrow('live');shot('live')
+        p.wait_for_selector('.feed-row');narrow('live');shot('live')
         click('Connect');narrow('connect');shot('connect')
         click('Show')
         pw1=p.locator('.password-mono').inner_text()

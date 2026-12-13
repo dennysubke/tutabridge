@@ -48,3 +48,16 @@ pub async fn export(
     }
     Ok(stats)
 }
+
+pub fn activity(tx: broadcast::Sender<Option<Value>>) {
+    tokio::spawn(async move {
+        for event in [
+            json!({"kind":"synced","client":1,"folder":"INBOX","messages":3}),
+            json!({"kind":"new_mail","folder":"INBOX"}),
+            json!({"kind":"marked_read","client":1,"count":1,"read":true}),
+        ] {
+            tokio::time::sleep(Duration::from_millis(120)).await;
+            let _ = tx.send(Some(event));
+        }
+    });
+}

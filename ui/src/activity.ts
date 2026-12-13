@@ -96,14 +96,14 @@ function render(e: ActivityEvent, clients: ClientInfo[], total: number): Rendere
         icon: "sync",
         title: `${app} synced ${folder}`,
         meta: `${total === 1 ? "1 message" : `${total} messages`} from the local cache`,
-        caption: { title: `${app} synced ${folder}`, sub: "Served from this device" },
+        caption: { title: `${app} synced ${folder}`, sub: "Served from the bridge cache" },
       };
     }
     case "body_downloaded":
       return {
         icon: "download",
         title: total === 1 ? "Older mail downloaded" : `${total} older mails downloaded`,
-        meta: "Not on this device yet, fetched from Tuta",
+        meta: "Fetched from Tuta on demand",
         caption: { title: "Opening an older mail", sub: "Downloading it from Tuta" },
       };
     case "marked_read": {
@@ -124,7 +124,7 @@ function render(e: ActivityEvent, clients: ClientInfo[], total: number): Rendere
         icon: "mail",
         title: total === 1 ? `New mail in ${folder}` : `${total} new mails in ${folder}`,
         meta: clients.length > 0 ? "Pushed to your mail apps" : "Ready for your mail apps",
-        caption: { title: "New mail delivered", sub: `Decrypted on this device, in ${folder}` },
+        caption: { title: "New mail delivered", sub: `Decrypted by the bridge in ${folder}` },
       };
     }
     case "sent":

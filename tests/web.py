@@ -116,7 +116,7 @@ def browser(root):
     output=os.getenv('TB_SHOTS')
     with sync_playwright() as pw:
         browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM'),env=env,args=['--no-proxy-server'])
-        context=browser.new_context(viewport={'width':1026,'height':520},device_scale_factor=2)
+        context=browser.new_context(viewport={'width':1136,'height':552},device_scale_factor=2)
         p=context.new_page()
         p.set_default_timeout(6000)
         errors=[]
@@ -131,7 +131,7 @@ def browser(root):
                 p.set_viewport_size({'width':w,'height':740})
                 assert p.evaluate('document.documentElement.scrollWidth <= innerWidth'),(label,w)
                 if w==375:shot('mobile-'+label)
-            p.set_viewport_size({'width':1026,'height':520})
+            p.set_viewport_size({'width':1136,'height':552})
         p.goto(url)
         narrow('admin')
         p.fill('#admin',admin);click('Sign in')

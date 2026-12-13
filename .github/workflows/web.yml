@@ -27,12 +27,24 @@ jobs:
           submodules: true
           persist-credentials: false
       - run: python3 scripts/sdk-prepare.py
+      - name: Check out the earlier web revision for an in-place upgrade
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 94133ac1b6f4a51a24dab8a752c0eb9220b3127b
+          path: comparison
+          persist-credentials: false
       - name: Build and verify native platform
         run: |
           docker build --file Dockerfile.web --tag tb-web:check .
           test "$(docker inspect -f '{{.Architecture}}' tb-web:check)" = "${{ matrix.arch }}"
           docker compose -f compose.web.yaml config -q
-          bash tests/web-container.sh tb-web:check
+          if cmp sdk/EXPECTED comparison/sdk/EXPECTED && cmp sdk/BASE comparison/sdk/BASE; then
+            cp -a sdk/generated comparison/sdk/
+          else
+            (cd comparison && git submodule update --init --depth 1 tuta-repo && python3 scripts/sdk-prepare.py)
+          fi
+          docker build --file comparison/Dockerfile.web --tag tb-web:previous comparison
+          bash tests/web-container.sh tb-web:check tb-web:previous
       - name: Install on a disposable umbrelOS host
         run: bash tests/umbrel.sh
   browser:

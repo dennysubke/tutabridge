@@ -1,0 +1,64 @@
+name: TutaBridge web verification
+on:
+  push:
+    branches: [web-server]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: web-check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          submodules: true
+          persist-credentials: false
+      - run: python3 scripts/sdk-prepare.py
+      - name: Build and verify native platform
+        run: |
+          docker build --file Dockerfile.web --tag tb-web:check .
+          test "$(docker inspect -f '{{.Architecture}}' tb-web:check)" = "${{ matrix.arch }}"
+          docker compose -f compose.web.yaml config -q
+          bash tests/web-container.sh tb-web:check
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_BUILD_JOBS: '3'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.24.0
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libdbus-1-dev libnss3-tools nasm cmake
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt
+          rustup override set 1.95.0
+          python3 scripts/sdk-prepare.py
+          npm --prefix ui ci
+          npm --prefix ui run build
+          npm --prefix ui run build:web
+          cargo fmt --check -p tutabridge-core -p tutabridge-web
+          cargo test --locked -p tutabridge-web
+          python3 -m pip install playwright==1.62.0 requests==2.32.5
+          python3 -m playwright install --with-deps chromium
+          binary=$(cargo test --locked -p tutabridge-web --no-run --message-format=json | jq -r 'select(.executable != null) | .executable' | tail -1)
+          python3 tests/web.py "$binary"
+          cargo test --locked -p tutabridge-core --lib

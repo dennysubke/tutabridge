@@ -32,3 +32,14 @@
 !docker/bin/password
 !LICENSE
 !Dockerfile
+!docker/web-*.sh
+!ui/
+!ui/package.json
+!ui/package-lock.json
+!ui/tsconfig*.json
+!ui/vite*.ts
+!ui/web.html
+!ui/public/
+!ui/public/favicon.png
+!ui/src/
+!ui/src/**

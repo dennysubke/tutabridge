@@ -369,3 +369,7 @@ export function useBridge() {
     restartApp,
   };
 }
+
+export function desktopMcpConfig() {
+  return invoke<string>("get_mcp_client_config");
+}

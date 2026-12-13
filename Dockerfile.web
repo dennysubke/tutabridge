@@ -1,0 +1,38 @@
+# syntax=docker/dockerfile:1
+FROM node:24.24.0-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS ui
+WORKDIR /ui
+COPY ui/package*.json ./
+RUN npm ci --no-fund --no-audit
+COPY ui/ ./
+RUN npm run build:web
+
+FROM rust:1.95.0-bookworm@sha256:6258907abe69656e41cd992e0b705cdcfabcbbe3db374f92ed2d47121282d4a1 AS builder
+RUN apt-get update && apt-get install -y --no-install-recommends cmake nasm pkg-config libdbus-1-dev && rm -rf /var/lib/apt/lists/*
+WORKDIR /build
+COPY Cargo.toml Cargo.lock ./
+COPY src/ src/
+COPY src-tauri/ src-tauri/
+COPY crates/ crates/
+COPY sdk/ sdk/
+ARG TARGETARCH
+ARG CARGO_BUILD_JOBS=3
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/usr/local/cargo/git \
+    --mount=type=cache,id=tbweb-${TARGETARCH},target=/build/target,sharing=locked \
+    test -f sdk/generated/tuta-sdk/rust/sdk/Cargo.toml && \
+    cargo build --locked --release -j "${CARGO_BUILD_JOBS}" -p tutabridge-web && \
+    install -m755 target/release/tutabridge-web /tmp/tutabridge-web
+
+FROM ghcr.io/spartanz51/tutabridge:0.2.0-rc.5@sha256:3462db04cf901045c6d3f13cb7e6d26f0b2e4aac829aaa57be46e1312e8c61f5
+LABEL org.opencontainers.image.title="TutaBridge Web" \
+      org.opencontainers.image.source="https://github.com/dennysubke/tutabridge" \
+      org.opencontainers.image.version="0.2.0-rc.5.web.1" \
+      org.opencontainers.image.licenses="GPL-3.0-or-later"
+COPY --from=ui /ui/dist-web /opt/tutabridge/ui
+COPY --from=builder /tmp/tutabridge-web /usr/local/bin/
+COPY --chmod=755 docker/web-*.sh /usr/local/lib/tutabridge/
+USER 10001:10001
+EXPOSE 8443 1143 1025
+HEALTHCHECK --interval=15s --timeout=6s --start-period=45s --retries=3 CMD ["/usr/local/lib/tutabridge/web-health.sh"]
+ENTRYPOINT ["/usr/bin/tini","--","/usr/local/lib/tutabridge/web-entrypoint.sh"]
+CMD []

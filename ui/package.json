@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:web": "tsc -b && vite build --config vite.web.ts"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.11.0",

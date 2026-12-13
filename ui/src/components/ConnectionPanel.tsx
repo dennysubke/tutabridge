@@ -2,7 +2,8 @@ import { useState } from "react";
 import type { Config, BridgeStatus } from "../types";
 
 interface Props {
-  config: Config | null;
+  config: Pick<Config, "email" | "imap_port" | "smtp_port"> | null;
+  web?: {host: string; reveal: () => void; hide: () => void; available: boolean};
   status: BridgeStatus | null;
   bridgePassword: string | null;
   bridgePasswordError: string | null;
@@ -10,7 +11,7 @@ interface Props {
 }
 
 export function ConnectionPanel({
-  config,
+  config, web,
   status,
   bridgePassword,
   bridgePasswordError,
@@ -41,7 +42,7 @@ export function ConnectionPanel({
             <h3>Incoming (IMAP)</h3>
             <div className="settings-grid">
               <span className="setting-key">Server</span>
-              <code className="setting-val">127.0.0.1</code>
+              <code className="setting-val">{web?.host ?? "127.0.0.1"}</code>
               <span className="setting-key">Port</span>
               <code className="setting-val">{config.imap_port}</code>
               <span className="setting-key">Security</span>
@@ -55,7 +56,7 @@ export function ConnectionPanel({
             <h3>Outgoing (SMTP)</h3>
             <div className="settings-grid">
               <span className="setting-key">Server</span>
-              <code className="setting-val">127.0.0.1</code>
+              <code className="setting-val">{web?.host ?? "127.0.0.1"}</code>
               <span className="setting-key">Port</span>
               <code className="setting-val">{config.smtp_port}</code>
               <span className="setting-key">Security</span>
@@ -78,13 +79,13 @@ export function ConnectionPanel({
               {bridgePassword ? (
                 <>
                   <code className="setting-val password-mono">
-                    {showPassword ? bridgePassword : "•".repeat(23)}
+                    {web || showPassword ? bridgePassword : "•".repeat(23)}
                   </code>
                   <button
                     className="inline-btn"
-                    onClick={() => setShowPassword(!showPassword)}
+                    onClick={() => web ? web.hide() : setShowPassword(!showPassword)}
                   >
-                    {showPassword ? "Hide" : "Show"}
+                    {web || showPassword ? "Hide" : "Show"}
                   </button>
                   <button
                     className="inline-btn"
@@ -93,6 +94,9 @@ export function ConnectionPanel({
                     {copied ? "Copied!" : "Copy"}
                   </button>
                 </>
+              ) : web?.available ? (
+                <><code className="setting-val">•••• •••• ••••</code>
+                  <button className="inline-btn" onClick={web.reveal}>Show</button></>
               ) : bridgePasswordError ? (
                 <span className="error-text">{bridgePasswordError}</span>
               ) : (
@@ -106,7 +110,7 @@ export function ConnectionPanel({
         </div>
       </div>
 
-      {bridgePassword && (
+      {(bridgePassword || web?.available) && (
         <button
           className="small regen-btn"
           onClick={() => { void onRegeneratePassword(); }}
@@ -118,7 +122,7 @@ export function ConnectionPanel({
       )}
 
       <div className="settings-note">
-        <strong>Note:</strong> Accept the self-signed certificate when your mail client prompts.
+        {web ? <>Use <strong>implicit SSL/TLS</strong> with normal password authentication on both ports. Trust the verified TutaBridge CA first. Do not select STARTTLS or enter your Tuta password.</> : <>Check the server certificate fingerprint before trusting it in your mail client.</>}
       </div>
     </div>
   );

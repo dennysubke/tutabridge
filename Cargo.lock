@@ -6266,6 +6266,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "tutabridge-web"
+version = "0.2.0-rc.5.web.1"
+dependencies = [
+ "anyhow",
+ "axum",
+ "futures-util",
+ "hyper",
+ "hyper-util",
+ "libc",
+ "rand 0.8.6",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tokio-rustls",
+ "tokio-util",
+ "tutabridge-core",
+ "zeroize",
+ "zip",
+]
+
+[[package]]
 name = "typeid"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"

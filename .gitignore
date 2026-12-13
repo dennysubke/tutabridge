@@ -7,3 +7,4 @@ __pycache__/
 
 /sdk/generated/
 /sdk/.sdk-stage-*/
+/ui/dist-web/

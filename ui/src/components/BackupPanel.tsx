@@ -1,6 +1,7 @@
 import type { BackupStats, BackupProgress } from "../hooks/useBridge";
 
 interface Props {
+  web?: boolean;
   isRunning: boolean;
   busy: boolean;
   progress: BackupProgress | null;
@@ -9,7 +10,7 @@ interface Props {
   onBackup: () => void;
 }
 
-export function BackupPanel({ isRunning, busy, progress, result, error, onBackup }: Props) {
+export function BackupPanel({ isRunning, busy, progress, result, error, onBackup, web }: Props) {
   const pct =
     progress && progress.total > 0
       ? Math.round((progress.done / progress.total) * 100)
@@ -20,10 +21,10 @@ export function BackupPanel({ isRunning, busy, progress, result, error, onBackup
       <div className="panel">
         <h2>Backup mailbox</h2>
         <p className="muted">
-          Export <strong>every</strong> email to a folder of <code>.eml</code> files —
+          {web ? <>Download your mailbox as a ZIP of readable <code>.eml</code> files, including attachments. Keep it private. This export excludes the app configuration, session and keys. The server deletes the archive after 15 minutes.</> : <>Export <strong>every</strong> email to a folder of <code>.eml</code> files —
           your complete mailbox, not just the messages currently synced. The files
           open in any mail client (Thunderbird, Apple Mail, Outlook). Re-running into
-          the same folder resumes where it left off and only fetches new mail.
+          the same folder resumes where it left off and only fetches new mail.</>}
         </p>
 
         {!isRunning && (
@@ -38,7 +39,7 @@ export function BackupPanel({ isRunning, busy, progress, result, error, onBackup
           onClick={onBackup}
           style={{ marginTop: "0.75rem" }}
         >
-          {busy ? "Backing up…" : "Choose folder & back up"}
+          {busy ? "Backing up…" : web ? "Export mailbox" : "Choose folder & back up"}
         </button>
 
         {busy && progress && (
@@ -73,7 +74,7 @@ export function BackupPanel({ isRunning, busy, progress, result, error, onBackup
               </div>
               <div className="stat-card">
                 <div className="stat-value">
-                  {(result.bytes / 1_000_000).toFixed(1)} MB
+                  {result.bytes < 100000 ? result.bytes.toLocaleString() + " B" : (result.bytes / 1_000_000).toFixed(1) + " MB"}
                 </div>
                 <div className="stat-label">on disk</div>
               </div>

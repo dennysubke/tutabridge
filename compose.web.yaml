@@ -1,0 +1,27 @@
+services:
+  web:
+    image: ${TB_IMAGE:-tutabridge-web:0.2.0-rc.5.web.1}
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    user: "10001:10001"
+    restart: "on-failure:3"
+    stop_grace_period: 45s
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,nosuid,nodev,noexec,size=64m
+    environment:
+      TB_HOST: ${TB_HOST:-localhost}
+      TB_WEB_PORT: ${TB_WEB_PORT:-8985}
+      TB_IMAP_PORT: ${TB_IMAP_PORT:-19993}
+      TB_SMTP_PORT: ${TB_SMTP_PORT:-19465}
+    ports:
+      - "${TB_BIND:-127.0.0.1}:${TB_WEB_PORT:-8985}:8443/tcp"
+      - "${TB_BIND:-127.0.0.1}:${TB_IMAP_PORT:-19993}:1143/tcp"
+      - "${TB_BIND:-127.0.0.1}:${TB_SMTP_PORT:-19465}:1025/tcp"
+    volumes:
+      - bridge:/data
+volumes:
+  bridge: {}

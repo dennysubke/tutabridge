@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/bridge", "crates/tuta", "src-tauri"]
+members = ["crates/web", "crates/bridge", "crates/tuta", "src-tauri"]
 exclude = ["tuta-repo", "sdk/generated"]
 resolver = "2"
 

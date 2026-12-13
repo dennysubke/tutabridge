@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { desktopMcpConfig } from "../hooks/useBridge";
 import type { Config, BridgeStatus, McpPermission, UpdateInfo } from "../types";
 
 interface Props {
@@ -147,7 +147,7 @@ export function ConfigPanel({
 
   const handleCopyMcpConfig = async () => {
     try {
-      const snippet = await invoke<string>("get_mcp_client_config");
+      const snippet = await desktopMcpConfig();
       await navigator.clipboard.writeText(snippet);
       setMcpCopied(true);
       setTimeout(() => setMcpCopied(false), 2000);

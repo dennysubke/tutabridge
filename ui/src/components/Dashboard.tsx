@@ -19,7 +19,7 @@ import logo from "../assets/logo.png";
 interface Props {
   status: BridgeStatus | null;
   stats: BridgeStats;
-  config: Config | null;
+  config: Pick<Config, "email"> | null;
   hasSavedSession: boolean | null;
   sessionWarning: string | null;
   loading: boolean;
@@ -119,7 +119,7 @@ function SignIn({
               <input
                 id="totp"
                 type="text"
-                inputMode="numeric"
+                inputMode="numeric" autoComplete="off" maxLength={6}
                 value={totp}
                 onChange={(e) => setTotp(e.target.value.replace(/\D/g, ""))}
                 placeholder="6-digit code from your authenticator"
@@ -163,10 +163,10 @@ function SignIn({
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Your Tuta password"
-                  autoComplete="current-password"
+                  autoComplete="off"
                   onKeyDown={(e) =>
                     e.key === "Enter" &&
-                    password &&
+                    !loading && password &&
                     (!needsEmail || email.trim()) &&
                     handleStart()
                   }
@@ -187,7 +187,7 @@ function SignIn({
             </button>
             {needsPassword && (
               <p className="signin-note">
-                Your password is used once to sign in, then wiped from memory.
+                Only Tuta uses this password. Use the separate bridge password in mail apps.
               </p>
             )}
           </>
@@ -199,10 +199,10 @@ function SignIn({
 
 // --- Live (bridge running) ---
 
-const IDLE: Caption = { title: "Up to date", sub: "Your mail apps and Tuta are in sync" };
+const IDLE: Caption = { title: "Connected to Tuta", sub: "Listening for mailbox updates" };
 const RECONNECTING: Caption = {
   title: "Reconnecting to Tuta",
-  sub: "Your mail apps still work from this device",
+  sub: "Mail apps can still read cached messages",
 };
 const CAPTION_HOLD_MS = 3500;
 const RIPPLE_MS = 1300;
